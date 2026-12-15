@@ -38,7 +38,25 @@ def add_rows(rows):
             count+=c.execute('INSERT INTO oti_questions(norm,data) VALUES (%s,%s) ON CONFLICT DO NOTHING',(r[2].casefold(),Jsonb(r))).rowcount
     return count
 
-if not st.user.is_logged_in:
+try:
+    auth_config = st.secrets["auth"]
+    required_keys = [
+        "redirect_uri",
+        "cookie_secret",
+        "client_id",
+        "client_secret",
+        "server_metadata_url"
+    ]
+
+    if any(not auth_config.get(key) for key in required_keys):
+        st.error("Google authentication configuration is incomplete.")
+        st.stop()
+
+except (KeyError, FileNotFoundError):
+    st.error("Configure authentication in Streamlit Secrets.")
+    st.stop()
+
+if not getattr(st.user, "is_logged_in", False):
     st.title('🏝️ Ordnance Treasure Island'); st.write('Private expedition — authorized players only.')
     if st.button('Sign in securely',type='primary'): st.login()
     st.stop()
